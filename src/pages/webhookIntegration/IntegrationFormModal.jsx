@@ -22,7 +22,7 @@ export const IntegrationFormModal = ({
     }
     form.setFieldsValue({
       name: editing?.name,
-      source: "generic",
+      source: editing?.source || "generic",
       faultCenterId: editing?.faultCenterId,
       defaultSeverity: editing?.defaultSeverity || "P2",
       enabled: editing?.enabled ?? true,
@@ -76,8 +76,10 @@ export const IntegrationFormModal = ({
         </Form.Item>
         <Form.Item name="source" label="来源类型" rules={[{ required: true }]}>
           <Select
-            disabled
-            options={[{ value: "generic", label: "通用主动上报（generic）" }]}
+            options={[
+              { value: "generic", label: "通用主动上报（generic）" },
+              { value: "grafana", label: "Grafana 默认 Webhook" },
+            ]}
           />
         </Form.Item>
         <Form.Item
