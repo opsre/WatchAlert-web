@@ -33,6 +33,7 @@ import { RecordingRuleIndex } from "../pages/alert/recordingRule";
 import { RecordingRuleCreatePage } from "../pages/alert/recordingRule/create";
 import { DataAnalysis } from "../pages/exploer";
 import { PrometheusServiceDiscovery } from "../pages/promethues/sd";
+import { WebhookIntegrations } from "../pages/webhookIntegration";
 
 // eslint-disable-next-line import/no-anonymous-default-export
 export default [
@@ -163,6 +164,10 @@ export default [
     {
         path: '/faultCenter/detail/:id',
         element: <ComponentsContent name="故障中心 / 详情" c={<FaultCenterDetail />} />
+    },
+    {
+        path: '/webhookIntegrations',
+        element: <ComponentsContent name="告警接入" c={<WebhookIntegrations />} />
     },
     {
         path: 'recordingRules',
