@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { Drawer, Form, Input, Select, Switch, Button, Space } from "antd";
+import {
+  Alert,
+  Button,
+  Drawer,
+  Form,
+  Input,
+  Select,
+  Space,
+  Switch,
+} from "antd";
+import { SettingOutlined } from "@ant-design/icons";
 import {
   WebhookIntegrationCreate,
   WebhookIntegrationUpdate,
@@ -8,7 +18,9 @@ import {
 export const IntegrationFormModal = ({
   visible,
   editing,
-  faultCenters,
+  faultCenterId,
+  templates,
+  onManageTemplates,
   onClose,
   onSuccess,
 }) => {
@@ -22,8 +34,7 @@ export const IntegrationFormModal = ({
     }
     form.setFieldsValue({
       name: editing?.name,
-      source: editing?.source || "generic",
-      faultCenterId: editing?.faultCenterId,
+      mappingTemplateId: editing?.mappingTemplateId || "wmt-builtin-generic-v1",
       defaultSeverity: editing?.defaultSeverity || "P2",
       enabled: editing?.enabled ?? true,
     });
@@ -32,9 +43,13 @@ export const IntegrationFormModal = ({
   const handleSubmit = async (values) => {
     setSubmitting(true);
     try {
+      const params = {
+        ...values,
+        faultCenterId,
+      };
       const res = editing
-        ? await WebhookIntegrationUpdate({ ...values, id: editing.id })
-        : await WebhookIntegrationCreate(values);
+        ? await WebhookIntegrationUpdate({ ...params, id: editing.id })
+        : await WebhookIntegrationCreate(params);
       if (res?.code === 200) {
         onSuccess(res.data, editing);
       }
@@ -45,16 +60,17 @@ export const IntegrationFormModal = ({
 
   return (
     <Drawer
-      title={editing ? "编辑告警接入" : "创建告警接入"}
+      title={editing ? "编辑 Webhook" : "添加 Webhook"}
       open={visible}
       onClose={onClose}
-      width={480}
+      width={500}
       destroyOnClose
       footer={
         <Space style={{ display: "flex", justifyContent: "flex-end" }}>
           <Button onClick={onClose}>取消</Button>
           <Button
             type="primary"
+            style={{ backgroundColor: "#000000" }}
             loading={submitting}
             onClick={() => form.submit()}
           >
@@ -63,44 +79,62 @@ export const IntegrationFormModal = ({
         </Space>
       }
     >
+      <Alert
+        type="info"
+        showIcon
+        message="每个 Webhook 使用独立 Token 和一个默认映射模板"
+        description="同一模板可以复用到多个 Webhook；更换模板只影响后续上报。"
+        style={{ marginBottom: 20 }}
+      />
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
         <Form.Item
           name="name"
-          label="接入名称"
+          label="Webhook 名称"
           rules={[
-            { required: true, message: "请输入接入名称" },
-            { max: 128, message: "接入名称不能超过 128 个字符" },
+            { required: true, message: "请输入 Webhook 名称" },
+            { max: 128, message: "Webhook 名称不能超过 128 个字符" },
           ]}
         >
-          <Input placeholder="例如：业务埋点告警" maxLength={128} />
-        </Form.Item>
-        <Form.Item name="source" label="来源类型" rules={[{ required: true }]}>
-          <Select
-            options={[
-              { value: "generic", label: "通用主动上报（generic）" },
-              { value: "grafana", label: "Grafana 默认 Webhook" },
-            ]}
-          />
+          <Input placeholder="例如：Grafana 生产告警" maxLength={128} />
         </Form.Item>
         <Form.Item
-          name="faultCenterId"
-          label="目标故障中心"
-          rules={[{ required: true, message: "请选择目标故障中心" }]}
-          tooltip="上报的告警将进入该故障中心的通知和事件处理链路"
+          name="mappingTemplateId"
+          label="默认映射模板"
+          rules={[{ required: true, message: "请选择映射模板" }]}
         >
           <Select
             showSearch
             optionFilterProp="label"
-            placeholder="请选择故障中心"
-            options={faultCenters.map((item) => ({
+            placeholder="请选择映射模板"
+            options={templates.map((item) => ({
               value: item.id,
-              label: item.name,
+              label: `${item.name}${item.builtIn ? "（内置）" : "（自定义）"}`,
             }))}
+            dropdownRender={(menu) => (
+              <>
+                {menu}
+                <div style={{ padding: 8, borderTop: "1px solid #f0f0f0" }}>
+                  <Button
+                    type="text"
+                    icon={<SettingOutlined />}
+                    onClick={onManageTemplates}
+                    style={{
+                      width: "100%",
+                      justifyContent: "flex-start",
+                      color: "rgba(0, 0, 0, 0.88)",
+                    }}
+                  >
+                    新建或管理映射模板
+                  </Button>
+                </div>
+              </>
+            )}
           />
         </Form.Item>
         <Form.Item
           name="defaultSeverity"
           label="默认告警等级"
+          tooltip="仅当来源未提供 severity 时使用"
           rules={[{ required: true }]}
         >
           <Select

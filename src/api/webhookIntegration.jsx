@@ -95,6 +95,45 @@ async function WebhookIntegrationRotateToken(params) {
   }
 }
 
+async function WebhookIntegrationStartSample(params) {
+  try {
+    const res = await http(
+      "post",
+      "/api/w8t/webhookIntegration/startSample",
+      params,
+    );
+    message.success("在线样例采集已开启");
+    return res;
+  } catch (error) {
+    HandleApiError(error);
+    return error;
+  }
+}
+
+async function WebhookIntegrationStopSample(params) {
+  try {
+    const res = await http(
+      "post",
+      "/api/w8t/webhookIntegration/stopSample",
+      params,
+    );
+    message.success("在线样例采集已停止");
+    return res;
+  } catch (error) {
+    HandleApiError(error);
+    return error;
+  }
+}
+
+async function WebhookIntegrationGetSample(params) {
+  try {
+    return await http("get", "/api/w8t/webhookIntegration/getSample", params);
+  } catch (error) {
+    HandleApiError(error);
+    return error;
+  }
+}
+
 export {
   WebhookIntegrationList,
   WebhookIntegrationGet,
@@ -103,4 +142,7 @@ export {
   WebhookIntegrationDelete,
   WebhookIntegrationChangeStatus,
   WebhookIntegrationRotateToken,
+  WebhookIntegrationStartSample,
+  WebhookIntegrationStopSample,
+  WebhookIntegrationGetSample,
 };

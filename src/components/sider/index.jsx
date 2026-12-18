@@ -47,7 +47,6 @@ const adminMenuItems = [
                 ]
             },
             { key: '12', path: '/faultCenter', icon: <ExceptionOutlined />, label: '故障中心' },
-            { key: '2-7', path: '/webhookIntegrations', icon: <ApiOutlined />, label: '告警接入' },
             { key: '2-6', path: '/recordingRules', icon: <FileTextOutlined />, label: '记录规则' },
         ]
     },
@@ -149,7 +148,6 @@ const userMenuItems = [
                 ]
             },
             { key: '12', path: '/faultCenter', icon: <ExceptionOutlined />, label: '故障中心' },
-            { key: '2-7', path: '/webhookIntegrations', icon: <ApiOutlined />, label: '告警接入' },
             { key: '2-6', path: '/recordingRules', icon: <FileTextOutlined />, label: '记录规则' },
         ]
     },

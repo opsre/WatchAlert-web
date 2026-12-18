@@ -12,7 +12,9 @@ const copyText = async (text) => {
 
 export const TokenModal = ({ tokenInfo, onClose }) => {
   const ingestUrl = `${window.location.origin}/api/w8t/webhook/ingest`;
-  const isGrafana = tokenInfo?.source === "grafana";
+  const isGrafana =
+    tokenInfo?.mappingTemplateId === "wmt-builtin-grafana" ||
+    tokenInfo?.sourceType === "grafana";
   const payloadExample = isGrafana
     ? `{
     "receiver": "watchalert",
@@ -54,7 +56,11 @@ export const TokenModal = ({ tokenInfo, onClose }) => {
       onCancel={onClose}
       width={820}
       footer={
-        <Button type="primary" onClick={onClose}>
+        <Button
+          type="primary"
+          style={{ backgroundColor: "#000000" }}
+          onClick={onClose}
+        >
           我已保存
         </Button>
       }
