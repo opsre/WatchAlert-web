@@ -9,6 +9,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom"
 import { AlertCurrentEvent } from "../event/currentEvent"
 import { AlertHistoryEvent } from "../event/historyEvent"
 import { FaultCenterNotify } from "./notify"
+import { WebhookIntegrations } from "../webhookIntegration"
 import { Breadcrumb } from "../../components/Breadcrumb";
 
 export const FaultCenterDetail = () => {
@@ -84,6 +85,11 @@ export const FaultCenterDetail = () => {
       key: "2",
       label: "历史告警",
       children: <AlertHistoryEvent id={id} />,
+    },
+    {
+      key: "3",
+      label: "Webhook",
+      children: <WebhookIntegrations faultCenterId={id} />,
     },
     {
       key: "4",
@@ -181,7 +187,7 @@ export const FaultCenterDetail = () => {
             value={activeTab.key}
             options={tagItems.map((item) => ({ label: item.label, value: item.key }))}
             onChange={onTabChange}
-            style={{width: '300px'}}
+            style={{width: '500px'}}
           />
           <div style={{ marginTop: 20 }}>
             {activeTab.children}
