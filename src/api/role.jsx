@@ -22,7 +22,7 @@ async function createRole(params) {
         return res;
     } catch (error) {
         HandleApiError(error)
-        return error
+        throw error
     }
 }
 
@@ -36,7 +36,7 @@ async function updateRole(params) {
         return res;
     } catch (error) {
         HandleApiError(error)
-        return error
+        throw error
     }
 }
 

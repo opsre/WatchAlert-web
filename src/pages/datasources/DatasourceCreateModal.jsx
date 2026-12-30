@@ -149,7 +149,6 @@ export const CreateDatasourceModal = ({ visible, onClose, selectedRow, type, han
                 alicloudAk: selectedRow.alicloudAk,
                 alicloudSk: selectedRow.alicloudSk,
                 awsCloudwatch: selectedRow.awsCloudwatch,
-                description: selectedRow.description,
                 kubeConfig: selectedRow.kubeConfig,
                 elasticSearch: selectedRow.elasticSearch,
                 clickhouseConfig: {
@@ -766,9 +765,6 @@ export const CreateDatasourceModal = ({ visible, onClose, selectedRow, type, han
                 )}
 
                 <Divider orientation="left">Other</Divider>
-                <MyFormItem name="description" label="描述">
-                    <Input />
-                </MyFormItem>
 
                 <div style={{display: 'flex', alignItems: 'center'}}>
                     <span style={{marginRight: 8}}>启用/禁用</span>

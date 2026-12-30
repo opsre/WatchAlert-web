@@ -1,181 +1,113 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import { Modal, Form, Input, Button, Transfer } from 'antd'
+import { Modal, Form, Input, Button } from 'antd'
 import React, { useEffect, useState } from 'react'
 import { createRole, updateRole } from '../../../api/role'
 import { getPermissionsList } from '../../../api/permissions'
-const MyFormItemContext = React.createContext([])
+import PermissionMatrix from './PermissionMatrix'
 
-function toArr(str) {
-    return Array.isArray(str) ? str : [str]
-}
-
-// 表单
-const MyFormItem = ({ name, ...props }) => {
-    const prefixPath = React.useContext(MyFormItemContext)
-    const concatName = name !== undefined ? [...prefixPath, ...toArr(name)] : undefined
-    return <Form.Item name={concatName} {...props} />
-}
-
-// 函数组件
 const UserRoleCreateModal = ({ visible, onClose, selectedRow, type, handleList }) => {
     const [form] = Form.useForm()
-    const [mockData, setMockData] = useState([])
-    const [targetKeys, setTargetKeys] = useState([])
-    const [disabledPermission, setDisabledPermission] = useState(false)
-
-    // 禁止输入空格
+    const [permissions, setPermissions] = useState([])
+    const [allPermissions, setAllPermissions] = useState([])
+    const [submitting, setSubmitting] = useState(false)
     const [spaceValue, setSpaceValue] = useState('')
 
+    useEffect(() => {
+        if (visible) {
+            if (type === 'update' && selectedRow) {
+                form.setFieldsValue({
+                    name: selectedRow.name,
+                })
+                setSpaceValue(selectedRow.name || '')
+                setPermissions(selectedRow.permissions || [])
+            } else {
+                form.resetFields()
+                setSpaceValue('')
+                setPermissions([])
+            }
+        }
+    }, [visible, selectedRow, type, form])
+
+    useEffect(() => {
+        getPermissionsList()
+            .then((res) => setAllPermissions(res?.data || []))
+            .catch((err) => console.error(err))
+    }, [])
+
     const handleInputChange = (e) => {
-        // 移除输入值中的空格
         const newValue = e.target.value.replace(/\s/g, '')
         setSpaceValue(newValue)
     }
 
     const handleKeyPress = (e) => {
-        // 阻止空格键的默认行为
         if (e.key === ' ') {
             e.preventDefault()
         }
     }
 
-    useEffect(() => {
-        if (selectedRow) {
-            setTargetKeys(selectedRow.permissions)
-            form.setFieldsValue({
-                id: selectedRow.id,
-                name: selectedRow.name,
-                description: selectedRow.description,
-                permissions: targetKeys,
-            })
-            if (selectedRow.name === 'admin') {
-                setDisabledPermission(true)
-            } else {
-                setDisabledPermission(false)
-            }
-        }
-    }, [selectedRow, form])
-
-
-    // 提交
     const handleFormSubmit = async (values) => {
-
-        if (type === 'create') {
-            try {
-                const params = {
-                    ...values,
-                    permissions: targetKeys
-                }
-
-                await createRole(params)
-                handleList()
-            } catch (error) {
-                console.error(error)
-            }
-        }
-
-        if (type === 'update') {
-            const params = {
-                ...values,
-                id: selectedRow.id,
-                permissions: targetKeys
-            }
-
-            await updateRole(params)
-            handleList()
-
-        }
-
-        // 关闭弹窗
-        onClose()
-
-    }
-
-    const fetchData = async () => {
+        setSubmitting(true)
         try {
-            const response = await getPermissionsList()
-            const data = response.data
-            formatData(data) // 格式化数据
+            if (type === 'create') {
+                await createRole({
+                    name: values.name,
+                    permissions,
+                })
+            } else {
+                await updateRole({
+                    id: selectedRow.id,
+                    name: values.name,
+                    permissions,
+                })
+            }
+            await handleList()
+            onClose()
         } catch (error) {
             console.error(error)
+        } finally {
+            setSubmitting(false)
         }
-    }
-
-    useEffect(() => {
-        fetchData()
-    }, [])
-
-    const formatData = (data) => {
-        const tempTargetKeys = []
-        const tempMockData = data.map((item) => {
-            const { key } = item
-            const chosen = targetKeys.includes(key)
-            if (chosen) {
-                tempTargetKeys.push(key)
-            }
-            return {
-                key,
-                api: item.api,
-                title: item.key,
-                chosen,
-            }
-        })
-
-        setMockData(tempMockData)
-        setTargetKeys(tempTargetKeys)
-    }
-
-    const handleOnChange = (keys) => {
-        const tempTargetKeys = keys.map((key) => {
-            const item = mockData.find((item) => item.key === key)
-            return { key, api: item ? item.api : undefined }
-        })
-        setTargetKeys(tempTargetKeys)
     }
 
     return (
-        <Modal visible={visible} onCancel={onClose} footer={null} width={690}>
-            <Form form={form} name="form_item_path" layout="vertical" onFinish={handleFormSubmit}>
-
-                <MyFormItem name="name" label="角色名称"
-                    rules={[
-                        {
-                            required: true,
-                            message: 'Please input your roleName!',
-                        },
-                    ]}>
+        <Modal
+            open={visible}
+            title={type === 'create' ? '创建角色' : '更新角色'}
+            onCancel={onClose}
+            footer={null}
+            width={1080}
+            destroyOnClose={false}
+        >
+            <Form form={form} name="role_form" layout="vertical" onFinish={handleFormSubmit}>
+                <Form.Item
+                    name="name"
+                    label="角色名称"
+                    rules={[{ required: true, message: '请输入角色名称' }]}
+                >
                     <Input
                         value={spaceValue}
+                        placeholder="请输入角色名称（不含空格）"
                         onChange={handleInputChange}
                         onKeyPress={handleKeyPress}
-                        disabled={type === 'update'} />
-                </MyFormItem>
-
-                <MyFormItem name="description" label="描述">
-                    <Input />
-                </MyFormItem>
-
-                <MyFormItem name="permissions" label="选择权限">
-                    <Transfer
-                        showSearch
-                        dataSource={mockData}
-                        targetKeys={targetKeys.map((item) => {
-                            return item.key
-                        })}
-                        onChange={(keys) => handleOnChange(keys)}
-                        render={(item) => item.title}
-                        listStyle={{ height: 300, width: 300 }} // 设置列表样式
-                        disabled={disabledPermission}
+                        disabled={type === 'update'}
                     />
-                </MyFormItem>
+                </Form.Item>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Form.Item label="权限配置" style={{ marginBottom: 16 }}>
+                    <PermissionMatrix
+                        value={permissions}
+                        onChange={setPermissions}
+                        extraPermissions={allPermissions}
+                        maxHeight={380}
+                    />
+                </Form.Item>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+                    <Button onClick={onClose}>取消</Button>
                     <Button
                         type="primary"
                         htmlType="submit"
-                        style={{
-                            backgroundColor: '#000000'
-                        }}
+                        loading={submitting}
+                        style={{ backgroundColor: '#000000' }}
                     >
                         提交
                     </Button>

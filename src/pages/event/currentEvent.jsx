@@ -100,6 +100,16 @@ const getSloAverage = (data, key) => {
     return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
 }
 
+const formatSloAxisTick = (seconds) => {
+    const total = Math.max(0, Number(seconds) || 0)
+    if (total === 0) return "0s"
+    if (total < 60) return `${Math.round(total)}s`
+    if (total < 3600) return `${Math.round(total / 60)}分`
+    if (total < 86400) return `${Math.round(total / 3600)}小时`
+    const days = total / 86400
+    return `${Number.isInteger(days) ? days : days.toFixed(1)}天`
+}
+
 const SloMetricCard = ({ title, subtitle, dataKey, data, loading, gradientId, icon }) => (
     <div
         style={{
@@ -131,11 +141,23 @@ const SloMetricCard = ({ title, subtitle, dataKey, data, loading, gradientId, ic
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#cacacaff" vertical={false} />
                     <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={{ stroke: "#cacacaff" }} tickLine={{ stroke: "#cacacaff" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "#6b7280" }} axisLine={{ stroke: "#cacacaff" }} tickLine={{ stroke: "#cacacaff" }} tickFormatter={(value) => `${value}s`} width={40} />
+                    <YAxis
+                        tick={{ fontSize: 11, fill: "#6b7280" }}
+                        axisLine={{ stroke: "#cacacaff" }}
+                        tickLine={{ stroke: "#cacacaff" }}
+                        tickFormatter={formatSloAxisTick}
+                        tickCount={5}
+                        allowDecimals={false}
+                        domain={[0, "auto"]}
+                        width={62}
+                        tickMargin={6}
+                    />
                     <RechartsTooltip
                         contentStyle={{ backgroundColor: "#ffffff", border: "1px solid #cacacaff", borderRadius: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)", fontSize: 12 }}
                         labelStyle={{ color: "#000000ff", fontWeight: 600 }}
-                        formatter={(value) => formatSloDuration(value)}
+                        cursor={{ stroke: "#d9d9d9", strokeDasharray: "3 3" }}
+                        labelFormatter={(label) => `日期：${label}`}
+                        formatter={(value) => [formatSloDuration(value), title]}
                     />
                     <Area
                         type="monotone"

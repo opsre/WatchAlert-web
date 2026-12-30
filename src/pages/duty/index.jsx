@@ -57,15 +57,6 @@ export const DutyManage = () => {
             ),
         },
         {
-            title: '负责人',
-            dataIndex: 'manager',
-            key: 'manager',
-            width: 'auto',
-            render: (text) => {
-                return <span>{text.username}</span>;
-            },
-        },
-        {
             title: '今日值班',
             dataIndex: 'curDutyUser',
             key: 'curDutyUser',

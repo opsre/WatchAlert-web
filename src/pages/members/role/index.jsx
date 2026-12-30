@@ -1,212 +1,115 @@
-import {Input, Table, Button, Popconfirm, Tooltip, Space, Dropdown, Modal} from 'antd';
-import React, { useState, useEffect } from 'react';
+import { Button, Modal, message, Empty } from 'antd';
+import React, { useState, useEffect, useMemo } from 'react';
 import UserRoleCreateModal from './UserRoleCreateModal';
+import RolePermissionView from './RolePermissionView';
+import { RoleSidebar } from './sidebar';
 import { deleteRole, getRoleList } from '../../../api/role';
-import {CopyOutlined, DeleteOutlined, EditOutlined, PlusOutlined, MoreOutlined} from "@ant-design/icons";
-import {HandleShowTotal} from "../../../utils/lib";
-import {copyToClipboard} from "../../../utils/copyToClipboard";
+import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import { Breadcrumb } from "../../../components/Breadcrumb";
 
 export const UserRole = () => {
-    const [selectedRow, setSelectedRow] = useState(null);
-    const [updateVisible, setUpdateVisible] = useState(false);
     const [visible, setVisible] = useState(false);
     const [list, setList] = useState([]);
-
-    // 表头
-    const columns = [
-        {
-            title: '角色名称',
-            dataIndex: 'name',
-            key: 'name',
-            width: 'auto',
-            render: (text, record) => (
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    {text}
-                    <Tooltip title="点击复制 ID">
-                        <span
-                            style={{
-                                color: '#8c8c8c',     // 灰色字体
-                                fontSize: '12px',
-                                cursor: 'pointer',
-                                userSelect: 'none',
-                                display: 'inline-block',
-                                maxWidth: '200px',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap'
-                            }}
-                            onClick={() => copyToClipboard(record.id)}
-                        >
-                            {record.id}
-                            <CopyOutlined style={{ marginLeft: 8 }} />
-                        </span>
-                    </Tooltip>
-                </div>
-            ),
-        },
-        {
-            title: '描述',
-            dataIndex: 'description',
-            key: 'description',
-            width: 'auto',
-            render: (text) => (!text ? '-' : text),
-        },
-        {
-            title: "更新时间",
-            dataIndex: "updateAt",
-            key: "updateAt",
-            width: "auto",
-            render: (text) => {
-                const date = new Date(text * 1000)
-                    return (
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                            <span>{date.toLocaleString()}</span>
-                        </div>
-                    )
-            },
-        },
-        {
-            title: '操作',
-            dataIndex: 'operation',
-            fixed: 'right',
-            width: 60,
-            render: (_, record) =>
-                list.length >= 1 ? (
-                    <Dropdown
-                        menu={{
-                            items: [
-                                {
-                                    key: 'edit',
-                                    icon: <EditOutlined />,
-                                    label: '更新',
-                                    onClick: () => handleUpdateModalOpen(record)
-                                },
-                                {
-                                    key: 'delete',
-                                    icon: <DeleteOutlined />,
-                                    label: '删除',
-                                    danger: true,
-                                    onClick: () => {
-                                        Modal.confirm({
-                                            title: "确定要删除此角色吗?",
-                                            content: `角色名称: ${record.name}`,
-                                            okText: "确定",
-                                            cancelText: "取消",
-                                            okType: 'danger',
-                                            onOk: () => handleDelete(record)
-                                        })
-                                    }
-                                }
-                            ]
-                        }}
-                        trigger={['click']}
-                        placement="bottomRight"
-                    >
-                        <Button
-                            type="text"
-                            icon={<MoreOutlined />}
-                            style={{ color: "#666" }}
-                        />
-                    </Dropdown>
-                ) : null,
-        },
-    ];
-
-    const [height, setHeight] = useState(window.innerHeight);
-    useEffect(() => {
-        // 定义一个处理窗口大小变化的函数
-        const handleResize = () => {
-            setHeight(window.innerHeight);
-        };
-
-        // 监听窗口的resize事件
-        window.addEventListener('resize', handleResize);
-
-        // 在组件卸载时移除监听器
-        return () => {
-            window.removeEventListener('resize', handleResize);
-        };
-    }, []);
+    const [selectedRoleId, setSelectedRoleId] = useState(null);
 
     const handleList = async () => {
         const res = await getRoleList();
-        setList(res?.data);
+        setList(res?.data || []);
     };
 
-    const handleDelete = async (record) => {
-        const params = {
-            id: record.id,
-            name: record.name,
-        };
-        await deleteRole(params);
+    useEffect(() => {
         handleList();
+    }, []);
+
+    // 默认选中第一个角色；当前角色被删除时自动切到剩余的第一个角色
+    useEffect(() => {
+        const exists = selectedRoleId && list.some((item) => String(item.id) === String(selectedRoleId));
+        if (!exists) {
+            setSelectedRoleId(list.length > 0 ? list[0].id : null);
+        }
+    }, [list, selectedRoleId]);
+
+    const selectedRole = useMemo(() => {
+        return list.find((item) => String(item.id) === String(selectedRoleId)) || null;
+    }, [selectedRoleId, list]);
+
+    const handleDelete = (record) => {
+        Modal.confirm({
+            title: '确定要删除此角色吗?',
+            content: `角色名称: ${record.name}`,
+            okText: '确定',
+            cancelText: '取消',
+            okType: 'danger',
+            onOk: async () => {
+                try {
+                    await deleteRole({ id: record.id, name: record.name });
+                    handleList();
+                } catch (error) {
+                    message.error('删除角色失败');
+                }
+            },
+        });
     };
 
     const handleModalClose = () => {
         setVisible(false);
     };
 
-    const handleUpdateModalClose = () => {
-        setUpdateVisible(false);
-    };
-
-    const handleUpdateModalOpen = (record) => {
-        setSelectedRow(record);
-        setUpdateVisible(true);
-    };
-
-    useEffect(() => {
-        handleList();
-    }, []);
-
     return (
         <>
             <Breadcrumb items={['人员组织', '角色管理']} />
-        
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button
-                    type="primary"
-                    onClick={() => setVisible(true)}
-                    style={{
-                        backgroundColor: '#000000'
-                    }}
-                    icon={<PlusOutlined />}
-                >
-                    创建
-                </Button>
+
+            <div style={{ display: 'flex' }}>
+                <div style={{ width: '210px', flexShrink: 0, paddingRight: '12px' }}>
+                    <RoleSidebar
+                        roleList={list}
+                        selectedRoleId={selectedRoleId}
+                        onSelectRole={(id) => setSelectedRoleId(id)}
+                        onCreateRole={() => setVisible(true)}
+                        onDeleteRole={handleDelete}
+                    />
+                </div>
+
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', marginLeft: '20px' }}>
+                    {selectedRole ? (
+                        <RolePermissionView
+                            key={selectedRole.id}
+                            role={selectedRole}
+                            onUpdated={handleList}
+                        />
+                    ) : (
+                        <div
+                            style={{
+                                background: '#fff',
+                                borderRadius: '8px',
+                                flex: 1,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: 40,
+                            }}
+                        >
+                            <Empty description={null} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16 }}>
+                                <span style={{ fontSize: 14, color: '#9ca3af' }}>暂无角色，请先创建角色</span>
+                                <Button
+                                    size="small"
+                                    type="primary"
+                                    style={{ backgroundColor: '#000' }}
+                                    icon={<PlusOutlined />}
+                                    onClick={() => setVisible(true)}
+                                >
+                                    创建角色
+                                </Button>
+                                <Button size="small" icon={<ReloadOutlined />} onClick={handleList} />
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
 
             <UserRoleCreateModal visible={visible} onClose={handleModalClose} type="create" handleList={handleList} />
-
-            <UserRoleCreateModal
-                visible={updateVisible}
-                onClose={handleUpdateModalClose}
-                selectedRow={selectedRow}
-                type="update"
-                handleList={handleList}
-            />
-
-            <div style={{ overflowX: 'auto', marginTop: 10, height: '65vh' }}>
-                <Table
-                    columns={columns}
-                    dataSource={list}
-                    scroll={{
-                        y: height - 250, // 动态设置滚动高度
-                        x: 'max-content', // 水平滚动
-                    }}
-                    style={{
-                        backgroundColor: "#fff",
-                        borderRadius: "8px",
-                        overflow: "hidden",
-                    }}
-                    pagination={{
-                        showTotal: HandleShowTotal,
-                        pageSizeOptions: ['10'],
-                    }}
-                    rowKey={(record) => record.id} // 设置行唯一键
-                />
-            </div>
         </>
     );
 };

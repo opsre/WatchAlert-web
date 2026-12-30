@@ -100,17 +100,6 @@ export const Datasources = () => {
             }
         },
         {
-            title: '描述',
-            dataIndex: 'description',
-            key: 'description',
-            render: (text, record, index) => {
-                if (!text) {
-                    return '没有留下任何描述~';
-                }
-                return text;
-            },
-        },
-        {
             title: "更新时间",
             dataIndex: "updateAt",
             key: "updateAt",
