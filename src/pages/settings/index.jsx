@@ -205,6 +205,8 @@ export const SystemSettings = () => {
                 upperURI: res?.data?.oidcConfig?.upperURI || "",
                 redirectURI: res?.data?.oidcConfig?.redirectURI || "",
                 domain: res?.data?.oidcConfig?.domain || "",
+                scope: res?.data?.oidcConfig?.scope || "openid profile email",
+                tokenAuthMethod: res?.data?.oidcConfig?.tokenAuthMethod || "auto",
             }
 
             //  确保表单字段正确初始化
@@ -786,9 +788,32 @@ export const SystemSettings = () => {
                                         <MyFormItem
                                             name="clientSecret"
                                             label="客户端密钥"
-                                            rules={[{required: true, message: '请输入客户端密钥'}]}
+                                            extra="机密客户端留空时沿用已保存密钥；公共客户端可保持为空"
                                         >
-                                            <Input placeholder="******"/>
+                                            <Input.Password placeholder="******" autoComplete="new-password"/>
+                                        </MyFormItem>
+
+                                        <MyFormItem
+                                            name="scope"
+                                            label="授权 Scope"
+                                            rules={[{required: true, message: '请输入授权 Scope'}]}
+                                        >
+                                            <Input placeholder="openid profile email"/>
+                                        </MyFormItem>
+
+                                        <MyFormItem
+                                            name="tokenAuthMethod"
+                                            label="客户端认证方式"
+                                            extra="自动协商优先使用 client_secret_basic，无密钥时使用 none"
+                                        >
+                                            <Select
+                                                options={[
+                                                    {value: 'auto', label: '自动协商'},
+                                                    {value: 'client_secret_basic', label: 'client_secret_basic'},
+                                                    {value: 'client_secret_post', label: 'client_secret_post'},
+                                                    {value: 'none', label: 'none（公共客户端）'},
+                                                ]}
+                                            />
                                         </MyFormItem>
 
                                         <MyFormItem

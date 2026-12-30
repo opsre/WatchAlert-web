@@ -113,6 +113,10 @@ async function getCookieConvertToken() {
     }
 }
 
+async function logoutOidc() {
+    return await http('post', `/api/oidc/logout`);
+}
+
 export {
     getUserList,
     loginUser,
@@ -123,5 +127,6 @@ export {
     getUserInfo,
     changeUserPass,
     getOidcInfo,
-    getCookieConvertToken
+    getCookieConvertToken,
+    logoutOidc
 }

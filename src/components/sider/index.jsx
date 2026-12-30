@@ -22,7 +22,7 @@ import {
 import {Link, useNavigate} from 'react-router-dom';
 import {Menu, Layout, Typography, Dropdown, message, Spin, theme, Popover, Avatar, Divider} from 'antd';
 import logoIcon from "../../img/logo.svg";
-import {getUserInfo} from "../../api/user";
+import {getUserInfo, logoutOidc} from "../../api/user";
 import {getTenantList, getTenant} from "../../api/tenant";
 
 const { Sider } = Layout;
@@ -288,7 +288,13 @@ export const ComponentSider = () => {
         return convertToMenuItems(baseMenuItems);
     }, [userInfo, currentTenant, convertToMenuItems]);
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
+        try {
+            await logoutOidc();
+        } catch (error) {
+            message.error('退出登录失败，请重试');
+            return;
+        }
         // 清除本地存储
         localStorage.clear()
         // 显示退出登录提示

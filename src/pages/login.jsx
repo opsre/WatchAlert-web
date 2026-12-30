@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import './global.css';
 import { checkUser, loginUser, registerUser, getOidcInfo } from '../api/user';
 import { message, Result, Button } from "antd";
-import { UserManager } from 'oidc-client';
 
 // 内联小图标（登录表单用）
 const UserIcon = () => (
@@ -59,6 +58,21 @@ export const Login = () => {
             localStorage.removeItem('redirectPath');
             navigate(redirectPath);
         }
+    }, [navigate]);
+
+    // OIDC 回调只返回短错误码，详细原因由服务端日志记录。
+    useEffect(() => {
+        const oidcError = new URLSearchParams(window.location.search).get('oidc_error');
+        if (!oidcError) {
+            return;
+        }
+        const errorMessages = {
+            access_denied: '身份提供方拒绝了授权，请重新登录',
+            session_expired: '登录状态已过期，请重新发起 OIDC 登录',
+            oidc_failed: 'OIDC 登录失败，请联系管理员查看服务端日志',
+        };
+        message.error(errorMessages[oidcError] || errorMessages.oidc_failed);
+        navigate('/login', { replace: true });
     }, [navigate]);
 
     // 检查 admin 用户是否存在
@@ -153,17 +167,7 @@ export const Login = () => {
                 message.error('OIDC 未启用，请联系管理员');
                 return;
             }
-
-            const oidcConfig = {
-                authority: res?.data?.upperURI,
-                client_id: res?.data?.clientID,
-                client_secret: res?.data?.clientSecret,
-                redirect_uri: res?.data?.redirectURI,
-                response_type: 'code',
-                scope: 'openid profile email',
-            };
-            const userManager = new UserManager(oidcConfig);
-            userManager.signinRedirect();
+            window.location.assign('/api/oidc/authorize');
         } catch (error) {
             console.error('获取 OIDC 信息失败:', error);
         }
