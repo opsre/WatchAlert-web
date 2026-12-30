@@ -385,7 +385,7 @@ export const PrometheusServiceDiscovery = () => {
     return (
         <>
             <Breadcrumb items={['数据管理', '服务发现']} />
-            <div style={{ display: 'flex', height: '100%' }}>
+            <div style={{ display: 'flex' }}>
                 <div style={{ width: '210px', flexShrink: 0, paddingRight: '12px' }}>
                     <ServiceGroupSidebar
                         selectedGroupId={selectedGroupId}

@@ -1,6 +1,6 @@
 "use client"
 
-import { Button, Input, Table, Popconfirm, Badge, Tooltip, Modal, Empty, Dropdown } from "antd"
+import { Button, Input, Badge, Modal, Empty, Dropdown } from "antd"
 import { useState, useEffect } from "react"
 import RuleTemplateGroupCreateModal from "./RuleTemplateGroupCreateModal"
 import { Link, useParams } from "react-router-dom"
@@ -243,16 +243,10 @@ export const RuleTemplateGroup = () => {
         setSelectedRow(record)
     }
 
-    // Get the current type label
-    const getCurrentTypeLabel = () => {
-        const currentItem = menuItems.find((item) => item.key === selectedType)
-        return currentItem ? currentItem.label : "模版组"
-    }
-
     return (
         <>
         <Breadcrumb items={['告警管理', '模版组']} />
-        <div style={{ display: 'flex', height: '100%' }}>
+        <div style={{ display: 'flex' }}>
             {/* 卡片式 sidebar */}
             <div style={{ width: '210px', flexShrink: 0, paddingRight: '12px' }}>
                 <div style={{
