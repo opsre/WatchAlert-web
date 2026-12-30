@@ -1,20 +1,28 @@
 import { useMemo } from "react";
-import { Alert, Button, Card, Input, Space, Typography, message } from "antd";
+import { Button, Card, Input, Space, Spin, Typography, message } from "antd";
 import {
   CodeOutlined,
   CopyOutlined,
   FormatPainterOutlined,
+  ReloadOutlined,
 } from "@ant-design/icons";
 import { formatMappingSample } from "./mappingTemplateUtils";
 
-const ingestUrl = `${window.location.origin}/api/w8t/webhook/ingest`;
+const defaultIngestUrl = `${window.location.origin}/api/w8t/webhook/ingest/<故障中心ID>?t=<映射模版ID>`;
 const shellQuote = (value) => `'${value.replace(/'/g, `'"'"'`)}'`;
 
 export const MappingRequestPanel = ({
   sampleText,
   onSampleChange,
   onReset,
+  ingestUrl: customIngestUrl,
+  draft = false,
+  sample = null,
+  samplesLoading = false,
+  onRefreshSamples,
+  onUseLatestSample,
 }) => {
+  const ingestUrl = customIngestUrl || defaultIngestUrl;
   const parsed = useMemo(() => {
     try {
       return { sample: JSON.parse(sampleText), error: null };
@@ -22,28 +30,6 @@ export const MappingRequestPanel = ({
       return { sample: null, error: error.message };
     }
   }, [sampleText]);
-
-  const curlExample = `curl -X POST ${shellQuote(ingestUrl)} \\
-  -H 'Authorization: Bearer <WEBHOOK_TOKEN>' \\
-  -H 'Content-Type: application/json' \\
-  --data ${shellQuote(sampleText)}`;
-
-  const handleFormat = () => {
-    if (parsed.error) {
-      message.error("JSON 格式不正确，暂时无法格式化");
-      return;
-    }
-    onSampleChange(formatMappingSample(parsed.sample));
-  };
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(curlExample);
-      message.success("已复制 curl，请将 <WEBHOOK_TOKEN> 替换为实际 Token");
-    } catch (error) {
-      message.error("复制失败");
-    }
-  };
 
   return (
     <Card
@@ -55,27 +41,7 @@ export const MappingRequestPanel = ({
           <span>1. 发送方请求</span>
         </Space>
       }
-      extra={
-        <Button size="small" icon={<CopyOutlined />} onClick={handleCopy}>
-          复制 curl
-        </Button>
-      }
     >
-      <Alert
-        type="info"
-        showIcon
-        message={
-          <span style={{ fontSize: 14, fontWeight: 400 }}>
-            Body 使用下方 JSON；Token 在创建 Webhook 后生成
-          </span>
-        }
-        description={
-          <span style={{ fontSize: 14 }}>
-            模板只负责转换 Body，鉴权方式对所有模板相同。
-          </span>
-        }
-        style={{ marginBottom: 12 }}
-      />
       <div style={{ marginBottom: 8 }}>
         <Typography.Text strong>POST</Typography.Text>{" "}
         <Typography.Text code copyable={{ text: ingestUrl }}>
@@ -93,43 +59,67 @@ export const MappingRequestPanel = ({
           whiteSpace: "pre-wrap",
         }}
       >
-        {`Authorization: Bearer <WEBHOOK_TOKEN>\nContent-Type: application/json`}
+        {`Content-Type: application/json`}
       </pre>
 
-      <Space
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: 8,
-        }}
-      >
-        <Typography.Text strong>请求 Body（JSON）</Typography.Text>
-        <Space size={4}>
-          <Button
-            size="small"
-            icon={<FormatPainterOutlined />}
-            onClick={handleFormat}
+      {draft && !sample ? (
+        <div style={{ padding: "56px 0", textAlign: "center" }}>
+          <Spin size="large" />
+          <div style={{ marginTop: 14 }}>
+            <Typography.Text strong style={{ fontSize: 14 }}>
+              等待上报示例...
+            </Typography.Text>
+          </div>
+          <div style={{ marginTop: 4 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              使用上方上报地址发送一条测试告警，收到后会自动展示在这里并识别字段
+            </Typography.Text>
+          </div>
+        </div>
+      ) : (
+        <>
+          <Space
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              marginBottom: 8,
+            }}
           >
-            格式化
-          </Button>
-          {onReset && (
-            <Button size="small" onClick={onReset}>
-              重置示例
-            </Button>
+            <Typography.Text strong>告警字段示例</Typography.Text>
+          </Space>
+          <Input.TextArea
+            value={sampleText}
+            onChange={(event) => onSampleChange(event.target.value)}
+            autoSize={{ minRows: 16, maxRows: 26 }}
+            style={{ fontFamily: "monospace", fontSize: 12 }}
+            status={parsed.error ? "error" : ""}
+          />
+          {parsed.error && (
+            <Typography.Text type="danger" style={{ fontSize: 12 }}>
+              JSON 格式错误：{parsed.error}
+            </Typography.Text>
           )}
-        </Space>
-      </Space>
-      <Input.TextArea
-        value={sampleText}
-        onChange={(event) => onSampleChange(event.target.value)}
-        autoSize={{ minRows: 16, maxRows: 26 }}
-        style={{ fontFamily: "monospace", fontSize: 12 }}
-        status={parsed.error ? "error" : ""}
-      />
-      {parsed.error && (
-        <Typography.Text type="danger" style={{ fontSize: 12 }}>
-          JSON 格式错误：{parsed.error}
-        </Typography.Text>
+        </>
+      )}
+      {draft && sample && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            marginTop: 10,
+          }}
+        >
+          <Typography.Text type="success" style={{ fontSize: 13 }}>
+            已收到最新上报样例（
+            {new Date(sample.receivedAt * 1000).toLocaleString()}
+            ）
+          </Typography.Text>
+          <Button size="small" onClick={onUseLatestSample}>
+            重新载入样例
+          </Button>
+        </div>
       )}
     </Card>
   );

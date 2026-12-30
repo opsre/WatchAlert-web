@@ -8,8 +8,7 @@ import { FaultCenterReset, FaultCenterSearch } from "../../api/faultCenter"
 import { useParams, useNavigate, useLocation } from "react-router-dom"
 import { AlertCurrentEvent } from "../event/currentEvent"
 import { AlertHistoryEvent } from "../event/historyEvent"
-import { FaultCenterNotify } from "./notify"
-import { WebhookIntegrations } from "../webhookIntegration"
+import { FaultCenterSetting } from "./setting"
 import { Breadcrumb } from "../../components/Breadcrumb";
 
 export const FaultCenterDetail = () => {
@@ -87,14 +86,9 @@ export const FaultCenterDetail = () => {
       children: <AlertHistoryEvent id={id} />,
     },
     {
-      key: "3",
-      label: "Webhook",
-      children: <WebhookIntegrations faultCenterId={id} />,
-    },
-    {
       key: "4",
-      label: "通知配置",
-      children: <FaultCenterNotify id={id} />,
+      label: "空间设置",
+      children: <FaultCenterSetting id={id} />,
     },
   ]
 

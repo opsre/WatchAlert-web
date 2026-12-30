@@ -71,6 +71,15 @@ async function WebhookMappingTemplateCopy(params) {
   }
 }
 
+async function WebhookMappingTemplateSamples(params) {
+  try {
+    return await http("get", "/api/w8t/webhookMappingTemplate/samples", params);
+  } catch (error) {
+    HandleApiError(error);
+    return error;
+  }
+}
+
 async function WebhookMappingTemplatePreview(params, silent = false) {
   try {
     return await http(
@@ -92,5 +101,6 @@ export {
   WebhookMappingTemplateUpdate,
   WebhookMappingTemplateDelete,
   WebhookMappingTemplateCopy,
+  WebhookMappingTemplateSamples,
   WebhookMappingTemplatePreview,
 };

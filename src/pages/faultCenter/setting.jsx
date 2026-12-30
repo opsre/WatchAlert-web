@@ -20,7 +20,6 @@ import {
     EditOutlined,
     CheckOutlined,
     CloseOutlined,
-    BellOutlined,
     PlusOutlined,
     MinusCircleOutlined,
     TagOutlined,
@@ -30,12 +29,14 @@ import {
     SettingOutlined,
     BlockOutlined,
     ThunderboltOutlined,
-    ArrowRightOutlined
+    ArrowRightOutlined,
+    ApiOutlined
 } from "@ant-design/icons"
 import { FaultCenterSearch, FaultCenterUpdate, FaultCenterReset } from "../../api/faultCenter"
 import { useParams } from "react-router-dom"
 import { getNoticeList } from "../../api/notice"
 import { AlarmUpgrade } from "./upgrade";
+import { FaultCenterWebhook } from "./webhook";
 
 const { Title, Text } = Typography
 const { Option } = Select
@@ -70,9 +71,15 @@ const MENU_GROUPS = [
             { key: "upgrade", label: "告警升级", icon: <ThunderboltOutlined /> },
         ],
     },
+    {
+        group: "告警接入",
+        items: [
+            { key: "webhook", label: "Webhook", icon: <ApiOutlined /> },
+        ],
+    },
 ]
 
-export const FaultCenterNotify = () => {
+export const FaultCenterSetting = () => {
     const { id } = useParams()
     const [form] = Form.useForm()
     const [detail, setDetail] = useState({})
@@ -386,6 +393,11 @@ export const FaultCenterNotify = () => {
             title: "通知路由",
             desc: "根据告警标签将告警路由到特定的通知对象，优先级高于默认通知对象",
         },
+        webhook: {
+            icon: <ApiOutlined />,
+            title: "Webhook",
+            desc: "管理 Webhook 上报地址与映射模板：每个模板拥有专属上报地址，也可基于实际上报样例配置字段映射",
+        },
     }
 
     if (loading) {
@@ -636,6 +648,11 @@ export const FaultCenterNotify = () => {
                     {/* 告警升级面板 */}
                     {selectedKey === "upgrade" && (
                         <AlarmUpgrade hideToolbar onControls={handleUpgradeControls} />
+                    )}
+
+                    {/* Webhook 与映射模板融合面板 */}
+                    {selectedKey === "webhook" && (
+                        <FaultCenterWebhook id={id} />
                     )}
 
                     {/* 基本配置面板 */}
